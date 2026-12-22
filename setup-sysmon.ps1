@@ -16,10 +16,22 @@ function Find-Sysmon {
         Select-Object -First 1 -ExpandProperty FullName
 }
 
+function Test-Running {
+    [bool](Get-Service "sysmon*" -ErrorAction SilentlyContinue | Where-Object Status -eq "Running")
+}
+
+function Show-Result {
+    if (Get-WinEvent -ListLog "Microsoft-Windows-Sysmon/Operational" -ErrorAction SilentlyContinue) {
+        Write-Host "Done. Sysmon is running. Close the platform's server window and run start.ps1 again."
+    } else {
+        Write-Host "Sysmon is running, but Windows cannot open its log yet. Restart the computer, then run start.ps1."
+    }
+}
+
 Start-Transcript (Join-Path $PSScriptRoot "setup-sysmon.log") | Out-Null
 try {
-    if (Get-Service "sysmon*" -ErrorAction SilentlyContinue | Where-Object Status -eq "Running") {
-        Write-Host "Sysmon is already installed and running."
+    if (Test-Running) {
+        Show-Result
         return
     }
 
@@ -41,12 +53,8 @@ try {
     Write-Host "Sysmon finished with code $LASTEXITCODE."
 
     Start-Sleep -Seconds 3
-    $log = Get-WinEvent -ListLog "Microsoft-Windows-Sysmon/Operational" -ErrorAction SilentlyContinue
-    if ((Get-Service "sysmon*" -ErrorAction SilentlyContinue | Where-Object Status -eq "Running") -and $log) {
-        Write-Host "Done. Sysmon is running. Close the platform's server window and run start.ps1 again."
-    } else {
-        throw "Sysmon did not start. The messages above say why."
-    }
+    if (-not (Test-Running)) { throw "Sysmon did not start. The messages above say why." }
+    Show-Result
 } catch {
     Write-Host "Setup failed: $($_.Exception.Message)" -ForegroundColor Red
 } finally {

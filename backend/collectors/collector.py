@@ -135,7 +135,7 @@ class EventLogReader:
                 yield from self._read(source, channel, event_ids)
                 self.errors.pop(source, None)
             except pywintypes.error as exc:
-                reason = {5: "needs administrator", 15007: "not installed"}.get(exc.winerror, exc.strerror)
+                reason = {5: "needs administrator", 15007: "not installed", 4201: "restart the computer"}.get(exc.winerror, exc.strerror)
                 if self.errors.get(source) != reason:
                     print(f"[Collector] {channel}: {reason}")
                 self.errors[source] = reason
