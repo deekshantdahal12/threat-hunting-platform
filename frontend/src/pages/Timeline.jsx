@@ -4,10 +4,10 @@ import { getTimeline } from '../services/api';
 import { SeverityBadge, MitreTag, Panel, Spinner, EmptyState } from '../components/ui';
 
 const SEVERITY_DOT = {
-  CRITICAL: 'bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.8)]',
-  HIGH:     'bg-orange-500 shadow-[0_0_6px_rgba(249,115,22,0.6)]',
-  MEDIUM:   'bg-yellow-500',
-  LOW:      'bg-blue-500',
+  CRITICAL: 'bg-critical',
+  HIGH:     'bg-high',
+  MEDIUM:   'bg-medium',
+  LOW:      'bg-low',
 };
 
 function TimelineEvent({ event, isLast }) {
@@ -16,30 +16,30 @@ function TimelineEvent({ event, isLast }) {
     <div className="relative flex gap-4">
       {/* Connector line */}
       {!isLast && (
-        <div className="absolute left-[13px] top-5 bottom-0 w-px bg-slate-800" />
+        <div className="absolute left-[13px] top-5 bottom-0 w-px bg-line" />
       )}
       {/* Dot */}
-      <div className={`relative z-10 mt-1.5 flex-shrink-0 w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center ${dotColor}`}>
-        <div className="w-2 h-2 rounded-full bg-white/60" />
+      <div className={`relative z-10 mt-1.5 flex-shrink-0 w-[26px] h-[26px] rounded-full border-2 border-line flex items-center justify-center ${dotColor}`}>
+        <div className="w-2 h-2 rounded-full bg-surface" />
       </div>
       {/* Content */}
       <div className="flex-1 pb-6">
-        <div className="bg-slate-900/60 border border-slate-800/60 rounded-xl p-4 hover:border-slate-700 transition-colors">
+        <div className="bg-surface border border-line rounded-xl p-4 transition-colors">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2 flex-wrap">
               <SeverityBadge severity={event.severity} />
-              <span className="text-sm font-mono font-semibold text-slate-200">{event.alert_type}</span>
+              <span className="text-sm font-semibold text-ink">{event.alert_type}</span>
               <MitreTag id={event.mitre_id} />
             </div>
-            <span className="text-[11px] font-mono text-slate-500 whitespace-nowrap">
+            <span className="text-sm text-muted whitespace-nowrap">
               {new Date(event.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
             </span>
           </div>
-          <p className="text-xs text-slate-500 font-mono mt-2">{event.description}</p>
+          <p className="text-sm text-muted mt-2">{event.description}</p>
           {event.process && (
             <div className="mt-2.5 flex items-center gap-2">
-              <span className="text-[10px] font-mono text-slate-600 uppercase">Process</span>
-              <span className="text-xs font-mono text-orange-400/80 bg-orange-500/5 border border-orange-500/10 rounded px-2 py-0.5">
+              <span className="text-sm text-muted">Process</span>
+              <span className="text-sm text-high bg-high/5 border border-high/10 rounded px-2 py-0.5">
                 {event.process.split('\\').pop()}
               </span>
             </div>
@@ -74,33 +74,33 @@ export default function Timeline() {
   const totalEvents = data?.chains?.reduce((acc, c) => acc + c.events.length, 0) || 0;
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 space-y-5">
+    <div className="page">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <GitBranch size={20} className="text-cyan-400" />
-          <h1 className="text-xl font-bold text-white font-mono">Attack Timeline</h1>
+          <GitBranch size={20} className="text-accent" />
+          <h1 className="page-title">Attack Timeline</h1>
           {!loading && (
-            <span className="px-2 py-0.5 bg-cyan-500/10 border border-cyan-500/20 rounded text-xs font-mono text-cyan-400">
+            <span className="px-2 py-0.5 bg-accent/10 border border-accent/20 rounded-md text-sm text-accent">
               {totalEvents} events · {allHosts.length} host{allHosts.length !== 1 ? 's' : ''}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-3">
-          <select value={hours} onChange={e => setHours(Number(e.target.value))}
-            className="bg-slate-800 border border-slate-700 text-slate-300 text-xs font-mono rounded-lg px-3 py-1.5 focus:outline-none focus:border-cyan-500">
+        <div className="flex flex-wrap items-center gap-3">
+          <select aria-label="Time range" value={hours} onChange={e => setHours(Number(e.target.value))}
+            className="field">
             <option value={1}>Last 1h</option>
             <option value={6}>Last 6h</option>
             <option value={24}>Last 24h</option>
             <option value={72}>Last 3d</option>
             <option value={168}>Last 7d</option>
           </select>
-          <input placeholder="Filter by host…" value={hostFilter}
+          <input aria-label="Host" placeholder="Filter by host" value={hostFilter}
             onChange={e => setHostFilter(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-slate-300 placeholder-slate-600 text-xs font-mono rounded-lg px-3 py-1.5 focus:outline-none focus:border-cyan-500" />
+            className="field" />
           <button onClick={load}
-            className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-mono text-slate-400 transition-colors">
-            <RefreshCw size={13} />
+            className="btn">
+            <RefreshCw size={16} aria-hidden="true" /> Refresh
           </button>
         </div>
       </div>
@@ -120,15 +120,15 @@ export default function Timeline() {
               className="overflow-hidden"
             >
               {/* Host header */}
-              <div className="flex items-center gap-3 px-5 py-3.5 bg-slate-800/40 border-b border-slate-700/50">
-                <div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
-                <span className="font-mono text-sm font-semibold text-cyan-400">{chain.host}</span>
-                <span className="ml-auto text-xs font-mono text-slate-500">
+              <div className="flex items-center gap-3 px-5 py-3.5 bg-raised border-b border-line">
+                <div className="w-2 h-2 rounded-full bg-accent" />
+                <span className="text-sm font-semibold text-accent">{chain.host}</span>
+                <span className="ml-auto text-sm text-muted">
                   {chain.events.length} event{chain.events.length !== 1 ? 's' : ''}
                 </span>
                 {chain.events.some(e => e.severity === 'CRITICAL') && (
-                  <span className="flex items-center gap-1 px-2 py-0.5 bg-red-500/10 border border-red-500/20 rounded text-xs font-mono text-red-400">
-                    <AlertTriangle size={10} /> CRITICAL
+                  <span className="flex items-center gap-1 px-2 py-0.5 bg-critical/10 border border-critical/20 rounded text-sm text-critical">
+                    <AlertTriangle size={10} /> Critical
                   </span>
                 )}
               </div>

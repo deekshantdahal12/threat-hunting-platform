@@ -22,6 +22,8 @@ The first run installs the packages and builds the dashboard. Windows then asks 
 
 The API documentation is at http://localhost:8000/docs.
 
+The dashboard has dark and light colours, and two layouts: **Review first** lists the alerts to handle, **Overview** starts with the overall state. Your choice is remembered in the browser.
+
 ## Where the data comes from
 
 | Source | What it adds | Needs |

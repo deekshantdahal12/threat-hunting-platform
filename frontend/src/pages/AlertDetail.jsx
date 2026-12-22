@@ -7,9 +7,9 @@ import { SeverityBadge, MitreTag, Panel, Spinner } from '../components/ui';
 function InfoRow({ label, value, mono = true }) {
   if (!value) return null;
   return (
-    <div className="flex items-start gap-4 py-2.5 border-b border-slate-800/40 last:border-0">
-      <span className="text-xs text-slate-500 font-mono uppercase tracking-widest w-32 flex-shrink-0 pt-0.5">{label}</span>
-      <span className={`text-xs text-slate-200 break-all ${mono ? 'font-mono' : ''}`}>{value}</span>
+    <div className="flex items-start gap-4 py-2.5 border-b border-line last:border-0">
+      <span className="text-sm text-muted w-32 flex-shrink-0 pt-0.5">{label}</span>
+      <span className={`text-sm text-ink break-all ${mono ? 'font-mono' : ''}`}>{value}</span>
     </div>
   );
 }
@@ -17,13 +17,13 @@ function InfoRow({ label, value, mono = true }) {
 function ProcessTreeNode({ label, process, depth = 0, isLast = false }) {
   const connector = depth === 0 ? '' : isLast ? '└─ ' : '├─ ';
   return (
-    <div className="font-mono text-xs" style={{ paddingLeft: depth * 20 }}>
+    <div className="text-sm" style={{ paddingLeft: depth * 20 }}>
       <div className="flex items-center gap-2 py-1">
-        <span className="text-slate-600">{connector}</span>
+        <span className="text-muted">{connector}</span>
         <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded border ${
           depth === 0
-            ? 'bg-blue-500/10 border-blue-500/20 text-blue-400'
-            : 'bg-orange-500/10 border-orange-500/20 text-orange-400'
+            ? 'bg-low/10 border-low/20 text-low'
+            : 'bg-high/10 border-high/20 text-high'
         }`}>
           <Terminal size={11} />
           <span>{process || label}</span>
@@ -33,11 +33,12 @@ function ProcessTreeNode({ label, process, depth = 0, isLast = false }) {
   );
 }
 
-export default function AlertDetail() {
+export default function AlertDetail({ onChange }) {
   const { id } = useParams();
   const [alert, setAlert] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [ackError, setAckError] = useState('');
 
   useEffect(() => {
     getAlertDetail(id)
@@ -47,8 +48,14 @@ export default function AlertDetail() {
   }, [id]);
 
   const handleAck = async () => {
-    await acknowledgeAlert(id, !alert.acknowledged);
-    setAlert(a => ({ ...a, acknowledged: !a.acknowledged }));
+    try {
+      await acknowledgeAlert(id, !alert.acknowledged);
+      setAlert(a => ({ ...a, acknowledged: !a.acknowledged }));
+      setAckError('');
+      onChange?.();
+    } catch {
+      setAckError('Could not update the alert. Try again.');
+    }
   };
 
   if (loading) return (
@@ -59,9 +66,9 @@ export default function AlertDetail() {
 
   if (error) return (
     <div className="flex flex-col items-center justify-center h-full gap-3">
-      <AlertTriangle size={32} className="text-red-400 opacity-50" />
-      <p className="text-slate-400 font-mono">{error}</p>
-      <Link to="/alerts" className="text-cyan-400 text-sm font-mono hover:underline">← Back to Alerts</Link>
+      <AlertTriangle size={32} className="text-critical opacity-70" />
+      <p className="text-muted">{error}</p>
+      <Link to="/alerts" className="text-accent text-sm hover:underline">← Back to Alerts</Link>
     </div>
   );
 
@@ -70,39 +77,41 @@ export default function AlertDetail() {
   const childProc  = alert.process;
 
   const SCORE_COLOR =
-    alert.score >= 80 ? 'text-red-400' :
-    alert.score >= 60 ? 'text-orange-400' :
-    alert.score >= 30 ? 'text-yellow-400' : 'text-blue-400';
+    alert.score >= 80 ? 'text-critical' :
+    alert.score >= 60 ? 'text-high' :
+    alert.score >= 30 ? 'text-medium' : 'text-low';
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 space-y-5">
+    <div className="page">
       {/* Back */}
-      <Link to="/alerts" className="inline-flex items-center gap-2 text-xs font-mono text-slate-500 hover:text-cyan-400 transition-colors">
+      <Link to="/alerts" className="inline-flex items-center gap-2 text-sm text-muted hover:text-accent transition-colors">
         <ArrowLeft size={13} /> Back to Alerts
       </Link>
 
+      {ackError && <p role="alert" className="text-sm text-critical">{ackError}</p>}
+
       {/* Title row */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
         <div className="space-y-2">
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-xl font-bold text-white font-mono">{alert.alert_type}</h1>
+            <h1 className="page-title">{alert.alert_type}</h1>
             <SeverityBadge severity={alert.severity} />
             <MitreTag id={alert.mitre_id} tactic={alert.mitre_tactic} />
           </div>
-          <p className="text-sm text-slate-400 max-w-2xl">{alert.description}</p>
+          <p className="text-sm text-muted max-w-2xl">{alert.description}</p>
         </div>
         <div className="flex items-center gap-3 flex-shrink-0">
           <div className={`text-center px-4 py-2 rounded-xl border ${
-            alert.score >= 80 ? 'bg-red-500/10 border-red-500/20' : 'bg-slate-800 border-slate-700'
+            alert.score >= 80 ? 'bg-critical/10 border-critical/20' : 'bg-raised border-line'
           }`}>
-            <p className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Score</p>
-            <p className={`text-2xl font-bold font-mono ${SCORE_COLOR}`}>{Math.round(alert.score)}</p>
+            <p className="text-sm text-muted">Score</p>
+            <p className={`text-2xl font-bold ${SCORE_COLOR}`}>{Math.round(alert.score)}</p>
           </div>
           <button onClick={handleAck}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-mono transition-all ${
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm transition-all ${
               alert.acknowledged
-                ? 'bg-green-500/10 border-green-500/30 text-green-400 hover:bg-red-500/10 hover:border-red-500/30 hover:text-red-400'
-                : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-green-500/10 hover:border-green-500/30 hover:text-green-400'
+                ? 'bg-healthy/10 border-healthy/30 text-healthy hover:bg-critical/10 hover:border-critical/30 hover:text-critical'
+                : 'bg-raised border-line text-muted hover:bg-healthy/10 hover:border-healthy/30 hover:text-healthy'
             }`}
           >
             <CheckCircle size={14} />
@@ -116,14 +125,14 @@ export default function AlertDetail() {
         <Panel title="Alert Details">
           <div className="px-5 py-2">
             <InfoRow label="Alert ID"   value={`#${alert.id}`} />
-            <InfoRow label="Type"       value={alert.alert_type} />
-            <InfoRow label="Severity"   value={alert.severity} />
+            <InfoRow label="Type" mono={false} value={alert.alert_type} />
+            <InfoRow label="Severity" mono={false} value={alert.severity} />
             <InfoRow label="MITRE ID"   value={alert.mitre_id} />
             <InfoRow label="Tactic"     value={alert.mitre_tactic} mono={false} />
             <InfoRow label="Timestamp"  value={ts ? ts.toLocaleString() : alert.timestamp} />
             <InfoRow label="Host"       value={alert.host} />
             <InfoRow label="User"       value={alert.username} />
-            <InfoRow label="Status"     value={alert.acknowledged ? 'Acknowledged' : 'Open'} />
+            <InfoRow label="Status" mono={false} value={alert.acknowledged ? 'Acknowledged' : 'Open'} />
           </div>
         </Panel>
 
@@ -131,12 +140,11 @@ export default function AlertDetail() {
         <Panel title="Process Information">
           <div className="px-5 py-2">
             <InfoRow label="Process"    value={alert.process} />
-            <InfoRow label="Command"    value={alert.command_line} />
           </div>
           {/* Process Tree */}
           {(parentProc || childProc) && (
-            <div className="px-5 pb-4 border-t border-slate-800/40 mt-2 pt-4">
-              <p className="text-[10px] text-slate-500 font-mono uppercase tracking-widest mb-3">Process Tree</p>
+            <div className="px-5 pb-4 border-t border-line mt-2 pt-4">
+              <p className="text-sm text-muted mb-3">Process Tree</p>
               {parentProc && (
                 <ProcessTreeNode depth={0} label="Parent" process={parentProc.split('\\').pop()} />
               )}
@@ -153,8 +161,8 @@ export default function AlertDetail() {
       {alert.command_line && (
         <Panel title="Command Line">
           <div className="p-4">
-            <div className="bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-xs text-green-400 break-all leading-relaxed">
-              <span className="text-slate-600">$ </span>{alert.command_line}
+            <div className="bg-ground border border-line rounded-lg p-4 text-sm font-mono text-ink break-all leading-relaxed">
+              <span className="text-muted">$ </span>{alert.command_line}
             </div>
           </div>
         </Panel>
@@ -165,17 +173,17 @@ export default function AlertDetail() {
         <Panel title="MITRE ATT&CK Context">
           <div className="p-5 space-y-3">
             <div className="flex items-start gap-4">
-              <div className="p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl">
-                <Shield size={24} className="text-purple-400" />
+              <div className="p-3 bg-accent/10 border border-accent/20 rounded-xl">
+                <Shield size={24} className="text-accent" />
               </div>
               <div>
-                <p className="text-sm font-bold font-mono text-white">{alert.mitre_id}</p>
-                <p className="text-xs text-purple-400 font-mono">{alert.mitre_tactic}</p>
+                <p className="text-sm font-bold text-ink">{alert.mitre_id}</p>
+                <p className="text-sm text-accent">{alert.mitre_tactic}</p>
                 <a
                   href={`https://attack.mitre.org/techniques/${alert.mitre_id.replace('.', '/')}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-cyan-500 hover:underline font-mono mt-1 block"
+                  className="text-sm text-accent hover:underline mt-1 block"
                 >
                   View on MITRE ATT&CK →
                 </a>

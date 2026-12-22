@@ -56,11 +56,11 @@ export default function HuntConsole() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 space-y-5">
+    <div className="page">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Search size={20} className="text-cyan-400" />
-        <h1 className="text-xl font-bold text-white font-mono">Threat Hunt Console</h1>
+        <Search size={20} className="text-accent" />
+        <h1 className="page-title">Hunt Console</h1>
       </div>
 
       {/* Search form */}
@@ -69,20 +69,20 @@ export default function HuntConsole() {
           {/* Main search */}
           <div className="flex gap-3">
             <div className="relative flex-1">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
               <input
                 type="text"
-                placeholder="Search processes, commands, usernames, IPs…"
+                aria-label="Search text" placeholder="Search programs, commands, users or IPs"
                 value={form.query}
                 onChange={e => setForm(f => ({ ...f, query: e.target.value }))}
                 onKeyDown={e => e.key === 'Enter' && doHunt()}
-                className="w-full bg-slate-800 border border-slate-700 text-slate-200 placeholder-slate-600 font-mono text-sm rounded-lg pl-9 pr-4 py-2.5 focus:outline-none focus:border-cyan-500 transition-colors"
+                className="field w-full pl-9"
               />
             </div>
             <button
               onClick={() => doHunt()}
               disabled={loading}
-              className="px-6 py-2.5 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-mono text-sm rounded-lg transition-colors font-semibold flex items-center gap-2"
+              className="btn-primary"
             >
               {loading ? <Spinner size="sm" /> : <Search size={14} />}
               Hunt
@@ -91,20 +91,20 @@ export default function HuntConsole() {
 
           {/* Filters */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <select value={form.event_id}
+            <select aria-label="Event type" value={form.event_id}
               onChange={e => setForm(f => ({ ...f, event_id: e.target.value }))}
-              className="bg-slate-800 border border-slate-700 text-slate-300 text-xs font-mono rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500">
+              className="field">
               {EVENT_IDS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
-            <input placeholder="Username…" value={form.username}
+            <input aria-label="Username" placeholder="Username" value={form.username}
               onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
-              className="bg-slate-800 border border-slate-700 text-slate-300 placeholder-slate-600 text-xs font-mono rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500" />
-            <input placeholder="Process name…" value={form.process}
+              className="field" />
+            <input aria-label="Program name" placeholder="Program name" value={form.process}
               onChange={e => setForm(f => ({ ...f, process: e.target.value }))}
-              className="bg-slate-800 border border-slate-700 text-slate-300 placeholder-slate-600 text-xs font-mono rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500" />
-            <select value={form.severity}
+              className="field" />
+            <select aria-label="Severity" value={form.severity}
               onChange={e => setForm(f => ({ ...f, severity: e.target.value }))}
-              className="bg-slate-800 border border-slate-700 text-slate-300 text-xs font-mono rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500">
+              className="field">
               <option value="">Any Severity</option>
               {['CRITICAL','HIGH','MEDIUM','LOW'].map(s => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -112,10 +112,10 @@ export default function HuntConsole() {
 
           {/* Quick queries */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-mono text-slate-600 uppercase tracking-widest">Quick:</span>
+            <span className="text-sm text-muted">Quick:</span>
             {QUICK_QUERIES.map(q => (
               <button key={q.label} onClick={() => applyQuick(q)}
-                className="px-2.5 py-1 bg-slate-800 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-500/30 rounded text-xs font-mono text-slate-400 hover:text-cyan-400 transition-all">
+                className="btn">
                 {q.label}
               </button>
             ))}
@@ -123,7 +123,7 @@ export default function HuntConsole() {
         </div>
       </Panel>
 
-      {error && <p role="alert" className="text-sm font-mono text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-critical">{error}</p>}
 
       {/* Results */}
       {results && (
@@ -132,23 +132,23 @@ export default function HuntConsole() {
           <div className="flex items-center gap-4">
             <div className="flex gap-3">
               <button onClick={() => setActiveTab('alerts')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-mono border transition-all ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm border transition-all ${
                   activeTab === 'alerts'
-                    ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400'
-                    : 'bg-slate-800 border-slate-700 text-slate-400'
+                    ? 'bg-accent/10 border-accent/30 text-accent'
+                    : 'bg-raised border-line text-muted'
                 }`}>
                 <Shield size={12} /> Alerts ({results.total_alerts})
               </button>
               <button onClick={() => setActiveTab('logs')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-mono border transition-all ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm border transition-all ${
                   activeTab === 'logs'
-                    ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400'
-                    : 'bg-slate-800 border-slate-700 text-slate-400'
+                    ? 'bg-accent/10 border-accent/30 text-accent'
+                    : 'bg-raised border-line text-muted'
                 }`}>
                 <FileText size={12} /> Logs ({results.total_logs})
               </button>
             </div>
-            <span className="text-xs text-slate-600 font-mono">
+            <span className="text-sm text-muted">
               Query: "{results.query?.query || '(all)'}"
             </span>
           </div>
@@ -159,28 +159,28 @@ export default function HuntConsole() {
               {results.alerts.length === 0 ? (
                 <EmptyState message="No matching alerts" icon={Shield} />
               ) : (
-                <div className="divide-y divide-slate-800/40">
+                <div className="divide-y divide-line">
                   {results.alerts.map(alert => (
-                    <div key={alert.id} className="px-5 py-3 hover:bg-slate-800/30 transition-colors">
+                    <div key={alert.id} className="px-5 py-3 hover:bg-raised transition-colors">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3 flex-wrap">
                           <SeverityBadge severity={alert.severity} />
-                          <span className="text-xs font-mono text-slate-200">{alert.alert_type}</span>
+                          <span className="text-sm text-ink">{alert.alert_type}</span>
                           <MitreTag id={alert.mitre_id} />
                         </div>
                         <TimeAgo timestamp={alert.timestamp} />
                       </div>
-                      <p className="text-xs text-slate-500 font-mono mt-1.5">{alert.description}</p>
+                      <p className="text-sm text-muted mt-1.5">{alert.description}</p>
                       {alert.command_line && (
-                        <div className="mt-2 bg-slate-950/80 rounded border border-slate-800 px-3 py-1.5">
-                          <p className="text-[11px] font-mono text-green-400/80 truncate">
-                            <span className="text-slate-600">$ </span>{alert.command_line}
+                        <div className="mt-2 bg-ground rounded border border-line px-3 py-1.5">
+                          <p className="font-mono text-sm text-ink truncate">
+                            <span className="text-muted">$ </span>{alert.command_line}
                           </p>
                         </div>
                       )}
                       <div className="flex items-center gap-3 mt-1.5">
-                        <span className="text-[10px] font-mono text-slate-600">{alert.host}</span>
-                        {alert.username && <span className="text-[10px] font-mono text-slate-600">· {alert.username}</span>}
+                        <span className="text-sm text-muted">{alert.host}</span>
+                        {alert.username && <span className="text-sm text-muted">· {alert.username}</span>}
                       </div>
                     </div>
                   ))}
@@ -196,38 +196,38 @@ export default function HuntConsole() {
                 <EmptyState message="No matching log entries" icon={Terminal} />
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs font-mono">
+                  <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-slate-800">
+                      <tr className="border-b border-line text-left">
                         {['Time', 'Source', 'Event ID', 'Host', 'User', 'IPs', 'Process', 'Command'].map(h => (
-                          <th key={h} className="px-4 py-3 text-left text-slate-500 uppercase tracking-widest text-[10px] whitespace-nowrap">{h}</th>
+                          <th key={h} className="px-4 py-3 text-left text-muted text-sm whitespace-nowrap">{h}</th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/40">
+                    <tbody className="divide-y divide-line">
                       {results.logs.map(log => (
-                        <tr key={log.id} className="hover:bg-slate-800/20">
+                        <tr key={log.id} className="hover:bg-raised">
                           <td className="px-4 py-2 whitespace-nowrap"><TimeAgo timestamp={log.timestamp} /></td>
                           <td className="px-4 py-2 whitespace-nowrap">
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] ${
-                              log.source === 'sysmon' ? 'bg-purple-500/20 text-purple-400' :
-                              log.source === 'security' ? 'bg-blue-500/20 text-blue-400' :
-                              'bg-slate-700 text-slate-400'
+                            <span className={`px-1.5 py-0.5 rounded text-sm ${
+                              log.source === 'sysmon' ? 'bg-accent/20 text-accent' :
+                              log.source === 'security' ? 'bg-low/20 text-low' :
+                              'bg-line text-muted'
                             }`}>{log.source}</span>
                           </td>
-                          <td className="px-4 py-2 whitespace-nowrap text-slate-400">{log.event_id}</td>
-                          <td className="px-4 py-2 whitespace-nowrap text-slate-400">{log.hostname}</td>
-                          <td className="px-4 py-2 whitespace-nowrap text-slate-400">{log.user || '—'}</td>
+                          <td className="px-4 py-2 whitespace-nowrap font-mono text-muted">{log.event_id}</td>
+                          <td className="px-4 py-2 whitespace-nowrap text-muted">{log.hostname}</td>
+                          <td className="px-4 py-2 whitespace-nowrap text-muted">{log.user || '—'}</td>
                           <td className="px-4 py-2 whitespace-nowrap">
-                            <div className="flex flex-col text-[10px]">
-                              <span className="text-slate-300">{log.src_ip || '—'}</span>
-                              <span className="text-slate-500">{log.dst_ip ? `→ ${log.dst_ip}` : ''}</span>
+                            <div className="flex flex-col font-mono text-xs">
+                              <span className="text-ink">{log.src_ip || '—'}</span>
+                              <span className="text-muted">{log.dst_ip ? `→ ${log.dst_ip}` : ''}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-2 whitespace-nowrap text-slate-300 max-w-xs truncate">
+                          <td className="px-4 py-2 whitespace-nowrap text-ink max-w-xs truncate">
                             {log.process?.split('\\').pop() || '—'}
                           </td>
-                          <td className="px-4 py-2 text-slate-500 max-w-sm truncate">
+                          <td className="px-4 py-2 font-mono text-xs text-muted max-w-sm truncate">
                             {log.command_line || '—'}
                           </td>
                         </tr>
@@ -243,10 +243,10 @@ export default function HuntConsole() {
 
       {!results && !loading && (
         <Panel>
-          <div className="flex flex-col items-center justify-center py-20 text-slate-600">
-            <Search size={48} className="mb-4 opacity-20" />
-            <p className="font-mono text-sm">Enter a query above to start hunting</p>
-            <p className="font-mono text-xs mt-1 opacity-60">Search processes, commands, IPs, users…</p>
+          <div className="flex flex-col items-center justify-center py-20 text-muted">
+            <Search size={48} className="mb-4 opacity-70" />
+            <p className="text-sm">Enter a query above to start hunting</p>
+            <p className="text-sm mt-1 opacity-70">Every search runs on the events collected from this PC.</p>
           </div>
         </Panel>
       )}
