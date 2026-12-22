@@ -16,16 +16,17 @@ It works on real events only. There is no sample data.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[Windows event logs] --> C[Collector]
-    B[Running programs and connections] --> C
-    C --> D[Detection rules]
-    T[Spamhaus and Tor lists] --> D
-    C --> E[(SQLite)]
-    D --> E
-    E --> F[FastAPI]
-    F --> G[React dashboard]
+```
+Windows event logs, programs and connections
+        |
+        v
+    Collector  -->  Detection rules  <--  Spamhaus and Tor lists
+        |                 |
+        v                 v
+      SQLite (events and alerts)
+        |
+        v
+     FastAPI   -->  React dashboard
 ```
 
 **Built with** Python, FastAPI, SQLAlchemy, SQLite, React and Tailwind CSS.
