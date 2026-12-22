@@ -17,10 +17,7 @@ export default function Sidebar({ alertCount = 0, open, onClose }) {
       <aside id="sidebar" className={`${open ? 'fixed inset-y-0 left-0 z-30 flex' : 'hidden'} w-60 flex-shrink-0 flex-col border-r border-line bg-surface md:static md:flex`}>
         <div className="flex h-16 items-center gap-3 border-b border-line px-5">
           <Shield size={24} className="text-accent" aria-hidden="true" />
-          <div className="flex-1">
-            <p className="text-base font-bold leading-tight text-ink">ThreatHunter</p>
-            <p className="font-mono text-xs text-muted">v2.0</p>
-          </div>
+          <p className="flex-1 text-lg font-bold text-ink">ThreatHunter</p>
           <button type="button" onClick={onClose} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:text-ink md:hidden">
             <X size={20} />
           </button>

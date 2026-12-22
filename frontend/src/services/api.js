@@ -29,6 +29,12 @@ export const getLogs = (params = {}) =>
 export const hunt = (body) =>
   api.post('hunt', body).then(r => r.data);
 
+export const huntGroups = (body) =>
+  api.post('hunt/groups', body).then(r => r.data);
+
+export const getLogDetail = (id) =>
+  api.get(`logs/${id}`).then(r => r.data);
+
 // ─── Backend status ───────────────────────────────────────────────────────────
 
 export const getHealth = () =>

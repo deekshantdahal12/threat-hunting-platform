@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Terminal, Shield, CheckCircle, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Search, Terminal, Shield, CheckCircle, AlertTriangle } from 'lucide-react';
 import { getAlertDetail, acknowledgeAlert } from '../services/api';
 import { SeverityBadge, MitreTag, Panel, Spinner } from '../components/ui';
 
@@ -156,6 +156,12 @@ export default function AlertDetail({ onChange }) {
           )}
         </Panel>
       </div>
+
+      {ts && (
+        <Link className="btn" to={`/hunt?${new URLSearchParams({ q: '', from: new Date(ts.getTime() - 300000).toISOString(), to: new Date(ts.getTime() + 300000).toISOString() })}`}>
+          <Search size={16} aria-hidden="true" /> Hunt 5 minutes before and after
+        </Link>
+      )}
 
       {/* Command Line */}
       {alert.command_line && (

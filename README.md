@@ -24,6 +24,24 @@ The API documentation is at http://localhost:8000/docs.
 
 The dashboard has dark and light colours, and two layouts: **Review first** lists the alerts to handle, **Overview** starts with the overall state. Your choice is remembered in the browser.
 
+## Hunting
+
+Open **Hunt Console** and pick a guided hunt, or write a query:
+
+| Query | Finds |
+|---|---|
+| `powershell -enc` | Events that contain every word |
+| `process:cmd.exe parent:winword.exe` | Word starting a command prompt |
+| `event:3 !port:80,443` | Connections that are not web traffic |
+| `ip:192.168.1.*` | Any address in that range |
+| `severity:critical` | Events that raised a critical alert |
+
+Fields: `process`, `parent`, `cmd`, `user`, `host`, `ip`, `port`, `event`, `source`, `severity`, `mitre`, `alert`. Commas mean any of these, `!` leaves something out and `*` matches anything.
+
+**Count** groups the results and shows the rarest values first. Open an event to filter on its values, see the raw event or view everything 5 minutes before and after it. Results can be exported to CSV.
+
+The platform monitors the computer it runs on. It does not collect from other computers.
+
 ## Where the data comes from
 
 | Source | What it adds | Needs |

@@ -53,6 +53,8 @@ export default function HostInventory() {
         </button>
       </div>
 
+      <p className="text-sm text-muted">Shows the computer this platform runs on. It does not collect from other computers.</p>
+
       {/* Summary cards */}
       <div className="grid grid-cols-3 gap-4">
         <div className="bg-surface border border-line rounded-xl p-4 text-center">

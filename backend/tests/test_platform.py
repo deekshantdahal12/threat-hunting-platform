@@ -154,6 +154,49 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.hunt(query="john_doe")["total_logs"], 1)
         self.assertEqual(self.hunt(query="%")["total_logs"], 0)
 
+    def hits(self, query):
+        result = self.hunt(query=query)
+        return result["total_logs"], result["total_alerts"]
+
+    def test_hunt_fields(self):
+        main.ingest_event(event(3, process="C:\\x\\dotnet.exe", src_ip="10.0.0.5", dst_ip="10.0.0.1", dst_port=4444))
+        for query, logs in {
+            "process:powershell": 1, "process:shell.exe": 0, "process:*shell.exe": 1, "process:net.exe": 0,
+            "process:dotnet.exe,cmd.exe": 1, "!process:powershell.exe": 1, "!parent:explorer.exe": 2,
+            "port:4444,1337": 1, "!port:443,80 event:3": 1, "ip:10.0.0.1": 1, "ip:10.0.0.": 0, "ip:10.0.0.*": 1,
+            "severity:high": 1, "!severity:high": 1, "mitre:T1059": 1, "C:\\x": 2, 'cmd:"-enc dwBy"': 1, '"': 2,
+        }.items():
+            self.assertEqual(self.hits(query)[0], logs, query)
+        self.assertEqual(self.hits("event:1 severity:high"), (1, 1))
+        self.assertEqual(self.hits("event:3")[1], 0)
+
+    def test_hunt_explains_a_bad_number(self):
+        response = self.client.post("/api/v1/hunt", json={"query": "port:https"})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("port: needs a number", response.json()["detail"])
+
+    def test_hunt_histogram_counts_every_event_once(self):
+        for i in range(10):
+            main.ingest_event(event(3, i * 60, dst_ip="10.0.0.1", dst_port=443))
+        for window in ({}, {"start_time": START.isoformat() + "Z", "end_time": (START + timedelta(minutes=9)).isoformat() + "Z"}):
+            self.assertEqual(sum(b["count"] for b in self.hunt(query="event:3", **window)["histogram"]), 10)
+        self.assertEqual(self.hunt(query="nothinghere")["histogram"], [])
+
+    def test_groups_put_rare_values_first(self):
+        for i in range(3):
+            main.ingest_event(event(1, i, process="C:\\x\\git.exe", parent_process="C:\\x\\code.exe"))
+        main.ingest_event(event(1, 9, process="C:\\x\\odd.exe", parent_process="C:\\x\\code.exe"))
+        result = self.client.post("/api/v1/hunt/groups", json={"by": "parent_child"}).json()
+        self.assertEqual([(g["values"][1], g["count"]) for g in result["groups"]],
+                         [("C:\\x\\odd.exe", 1), ("C:\\x\\git.exe", 3)])
+        self.assertEqual(self.client.post("/api/v1/hunt/groups", json={"by": "raw_json"}).status_code, 422)
+
+    def test_event_detail_has_the_raw_event_and_its_alerts(self):
+        log = self.client.get("/api/v1/logs").json()["logs"][0]
+        detail = self.client.get(f"/api/v1/logs/{log['id']}").json()
+        self.assertEqual([a["alert_type"] for a in detail["alerts"]], ["Encoded PowerShell"])
+        self.assertEqual(self.client.get("/api/v1/logs/999").status_code, 404)
+
     def test_heartbeats_refresh_the_host_without_a_log(self):
         main.ingest_event({"source": "heartbeat", "hostname": "PC2", "host_ip": "10.0.0.9", "os": "Windows 11"})
         self.assertEqual(self.client.get("/api/v1/logs").json()["total"], 1)

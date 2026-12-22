@@ -1,35 +1,21 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import func, desc, and_, or_
-from datetime import datetime, timedelta
+from sqlalchemy import func, desc, and_
+import json
+from datetime import timedelta
 from typing import Optional
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel
 
+from api.hunting import GroupQuery, HuntQuery, build, group, histogram
 from database.database import get_db
 from models.models import Alert, Log, Host
-from timeutil import parse_ts, utcnow
+from timeutil import utcnow
 
 router = APIRouter()
 
 # ---------------------------------------------------------------------------
 # Pydantic schemas
 # ---------------------------------------------------------------------------
-
-class HuntQuery(BaseModel):
-    query: str = ""
-    host: Optional[str] = None
-    event_id: Optional[int] = None
-    username: Optional[str] = None
-    severity: Optional[str] = None
-    process: Optional[str] = None
-    start_time: Optional[datetime] = None
-    end_time: Optional[datetime] = None
-
-    @field_validator("*", mode="before")
-    @classmethod
-    def blank_means_unset(cls, value, info):
-        return None if value == "" and info.field_name != "query" else value
-
 
 class AcknowledgeRequest(BaseModel):
     acknowledged: bool = True
@@ -42,13 +28,6 @@ class AcknowledgeRequest(BaseModel):
 def contains(column, text: str):
     """Case-insensitive substring match that treats % and _ literally."""
     return column.icontains(text, autoescape=True)
-
-
-def match_all_terms(query, columns, text: str):
-    """Every word must appear in at least one of the columns."""
-    for term in text.split():
-        query = query.filter(or_(*(contains(column, term) for column in columns)))
-    return query
 
 
 def alert_to_dict(a: Alert) -> dict:
@@ -163,48 +142,42 @@ def get_logs(
     return {"total": total, "logs": [log_to_dict(l) for l in logs]}
 
 
+@router.get("/logs/{log_id}")
+def get_log_detail(log_id: int, db: Session = Depends(get_db)):
+    log = db.query(Log).filter(Log.id == log_id).first()
+    if not log:
+        raise HTTPException(status_code=404, detail="Event not found")
+    alerts = db.query(Alert).filter(Alert.raw_log_id == log_id).all()
+    return {**log_to_dict(log), "raw": json.loads(log.raw_json or "{}"), "alerts": [alert_to_dict(a) for a in alerts]}
+
+
 # ---------------------------------------------------------------------------
-# Hunt Console — full-text / filtered search
+# Hunt Console
 # ---------------------------------------------------------------------------
+
+def matching(db: Session, query: HuntQuery):
+    try:
+        return build(db, query)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
 
 @router.post("/hunt")
 def threat_hunt(query: HuntQuery, db: Session = Depends(get_db)):
-    logs = match_all_terms(db.query(Log), (
-        Log.command_line, Log.process, Log.parent_process, Log.user, Log.hostname, Log.src_ip, Log.dst_ip,
-    ), query.query)
-    alerts = match_all_terms(db.query(Alert), (
-        Alert.description, Alert.alert_type, Alert.command_line, Alert.process,
-        Alert.username, Alert.host, Alert.mitre_id,
-    ), query.query)
-
-    if query.event_id is not None:
-        logs = logs.filter(Log.event_id == query.event_id)
-        alerts = alerts.join(Log, Alert.raw_log_id == Log.id).filter(Log.event_id == query.event_id)
-    if query.host:
-        logs = logs.filter(contains(Log.hostname, query.host))
-        alerts = alerts.filter(contains(Alert.host, query.host))
-    if query.username:
-        logs = logs.filter(contains(Log.user, query.username))
-        alerts = alerts.filter(contains(Alert.username, query.username))
-    if query.process:
-        logs = logs.filter(contains(Log.process, query.process))
-        alerts = alerts.filter(contains(Alert.process, query.process))
-    if query.start_time:
-        logs = logs.filter(Log.timestamp >= parse_ts(query.start_time))
-        alerts = alerts.filter(Alert.timestamp >= parse_ts(query.start_time))
-    if query.end_time:
-        logs = logs.filter(Log.timestamp <= parse_ts(query.end_time))
-        alerts = alerts.filter(Alert.timestamp <= parse_ts(query.end_time))
-    if query.severity:
-        alerts = alerts.filter(Alert.severity == query.severity.upper())
-
+    logs, alerts = matching(db, query)
     return {
         "query":        query.model_dump(mode="json"),
         "logs":         [log_to_dict(l) for l in logs.order_by(desc(Log.timestamp)).limit(500)],
         "alerts":       [alert_to_dict(a) for a in alerts.order_by(desc(Alert.timestamp)).limit(100)],
         "total_logs":   logs.count(),
         "total_alerts": alerts.count(),
+        "histogram":    histogram(logs, query),
     }
+
+
+@router.post("/hunt/groups")
+def hunt_groups(query: GroupQuery, db: Session = Depends(get_db)):
+    return group(matching(db, query)[0], query.by, query.order)
 
 
 # ---------------------------------------------------------------------------
