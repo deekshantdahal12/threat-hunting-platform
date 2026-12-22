@@ -2,7 +2,7 @@
 # Usage: powershell -ExecutionPolicy Bypass -File .\setup-sysmon.ps1
 
 $ErrorActionPreference = "Stop"
-$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole("Administrators")
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) {
     Write-Host "Windows will ask for administrator rights. The setup continues in a new window."
     Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -NoExit -ExecutionPolicy Bypass -File `"$PSCommandPath`""
