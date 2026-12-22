@@ -73,14 +73,13 @@ Fields: `process`, `parent`, `cmd`, `user`, `host`, `ip`, `port`, `event`, `sour
 | Security log | Sign-ins, failed sign-ins, cleared logs | Administrator |
 | Sysmon | Every program and connection, replaces live activity | [Sysmon](https://learn.microsoft.com/sysinternals/downloads/sysmon) with network logging, and administrator |
 
-Recent Windows 11 versions include Sysmon. In PowerShell as administrator:
+Recent Windows 11 versions include Sysmon, turned off. This turns it on and starts it with the settings in `sysmon.xml`:
 
 ```powershell
-Enable-WindowsOptionalFeature -Online -FeatureName Sysmon
-sysmon -i sysmon.xml
+powershell -ExecutionPolicy Bypass -File .\setup-sysmon.ps1
 ```
 
-`sysmon.xml` is in this folder. Remove the separately downloaded Sysmon first if you have it.
+If you installed Sysmon from a download, remove that one first with `sysmon64 -u`.
 
 The first start also loads the last 24 hours from the logs. The bar at the top shows any source it cannot read.
 
@@ -148,6 +147,7 @@ backend/
   tests/              Unit tests
 frontend/src/         React dashboard
 start.ps1             Sets up and starts everything
+setup-sysmon.ps1      Turns on Sysmon
 sysmon.xml            Sysmon settings
 ```
 
