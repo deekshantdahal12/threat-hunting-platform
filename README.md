@@ -1,32 +1,54 @@
 # Threat Hunting Platform
 
-Collects Windows security events, checks them against detection rules mapped to MITRE ATT&CK, and shows the results in a web dashboard where you can search and triage. A learning project, not a replacement for a commercial EDR.
+A threat hunting and detection dashboard for Windows. It collects security events from the computer it runs on, checks them against 14 detection rules mapped to [MITRE ATT&CK](https://attack.mitre.org/), and gives you a console to search for what the rules missed.
+
+It works on real events only. There is no sample data.
+
+![Dashboard with the alerts to review and the state of each data source](docs/dashboard.png)
+
+## Features
+
+- **Detection:** 14 rules covering brute force, encoded PowerShell, credential dumping, port scans, cleared logs and more.
+- **Hunting:** 12 guided hunts, a query language, and counts that show the rarest activity first.
+- **Investigation:** each alert has its raw event, its ATT&CK technique and a link to everything that happened 5 minutes before and after.
+- **Threat intelligence:** connections are compared with the public Spamhaus DROP and Tor exit node lists.
+- **Dashboard:** alert triage, timeline, host details, dark and light colours, and a layout for phones.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Windows event logs] --> C[Collector]
+    B[Running programs and connections] --> C
+    C --> D[Detection rules]
+    T[Spamhaus and Tor lists] --> D
+    C --> E[(SQLite)]
+    D --> E
+    E --> F[FastAPI]
+    F --> G[React dashboard]
+```
 
 **Built with** Python, FastAPI, SQLAlchemy, SQLite, React and Tailwind CSS.
 
-```
-event logs and running programs  ->  collector  ->  detection rules  ->  database  ->  API  ->  dashboard
-```
+## Get started
 
-It works on real data only. There is no demo mode.
-
-## Run it
-
-You need Windows 10 or 11, Python 3.10 or newer and Node.js 18 or newer.
+You need Windows 10 or 11, [Python](https://www.python.org/downloads/) 3.10 or newer, [Node.js](https://nodejs.org/) 18 or newer and [Git](https://git-scm.com/).
 
 ```powershell
+git clone https://github.com/deekshantdahal12/threat-hunting-platform.git
+cd threat-hunting-platform
 powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
-The first run installs the packages and builds the dashboard. Windows then asks for administrator rights, and http://localhost:8000 opens. Add `-NoAdmin` to run without them and skip the Security log.
+The first run installs the packages and builds the dashboard. Windows then asks for administrator rights, which the Security log needs, and http://localhost:8000 opens. Add `-NoAdmin` to run without them.
 
-The API documentation is at http://localhost:8000/docs.
-
-The dashboard has dark and light colours, and two layouts: **Review first** lists the alerts to handle, **Overview** starts with the overall state. Your choice is remembered in the browser.
+To stop the platform, close the server window. After updating the code, delete `frontend\build` so the dashboard is built again.
 
 ## Hunting
 
-Open **Hunt Console** and pick a guided hunt, or write a query:
+Alerts show what the rules caught. Hunting looks for what they missed. Open **Hunt Console** and pick a question, or write a query.
+
+![Hunt Console with 12 guided hunts](docs/hunt-console.png)
 
 | Query | Finds |
 |---|---|
@@ -39,8 +61,6 @@ Open **Hunt Console** and pick a guided hunt, or write a query:
 Fields: `process`, `parent`, `cmd`, `user`, `host`, `ip`, `port`, `event`, `source`, `severity`, `mitre`, `alert`. Commas mean any of these, `!` leaves something out and `*` matches anything.
 
 **Count** groups the results and shows the rarest values first. Open an event to filter on its values, see the raw event or view everything 5 minutes before and after it. Results can be exported to CSV.
-
-The platform monitors the computer it runs on. It does not collect from other computers.
 
 ## Where the data comes from
 
@@ -64,7 +84,7 @@ sysmon -i sysmon.xml
 
 The first start also loads the last 24 hours from the logs. The bar at the top shows any source it cannot read.
 
-Addresses are compared with the public Spamhaus DROP and Tor exit node lists, downloaded once a day. Your own addresses are not sent anywhere.
+The Spamhaus and Tor lists are downloaded once a day and compared on your computer. Your own addresses are not sent anywhere.
 
 ## Detection rules
 
@@ -91,6 +111,8 @@ To add a rule, write a function in `backend/detection_engine/engine.py`, give it
 
 ## Settings
 
+Set these as Windows environment variables, for example `setx HISTORY_HOURS 48`, then start the platform from a new PowerShell window.
+
 | Variable | Default | Meaning |
 |---|---|---|
 | `HISTORY_HOURS` | `24` | Hours of log history loaded on the first start |
@@ -102,13 +124,48 @@ The database holds real command lines and scripts from your computer, which can 
 
 There is no login. Keep the API on your own computer and do not expose it to a network.
 
+## API
+
+The full documentation is at http://localhost:8000/docs while the platform runs. Every path below starts with `/api/v1`.
+
+| Request | Returns |
+|---|---|
+| `GET /alerts`, `GET /alerts/{id}` | Alerts, or one alert with its details |
+| `PATCH /alerts/{id}/acknowledge` | Marks an alert as reviewed |
+| `GET /logs`, `GET /logs/{id}` | Events, or one event with its raw data |
+| `POST /hunt` | Events and alerts that match a query |
+| `POST /hunt/groups` | Matching events counted by program, user, address and more |
+| `GET /stats`, `GET /timeline`, `GET /hosts` | Data for the dashboard pages |
+
+## Project structure
+
+```
+backend/
+  api/                API routes and the hunt query language
+  collectors/         Windows event logs and live activity
+  detection_engine/   Detection rules and their ATT&CK techniques
+  database/, models/  Storage
+  tests/              Unit tests
+frontend/src/         React dashboard
+start.ps1             Sets up and starts everything
+sysmon.xml            Sysmon settings
+```
+
 ## Tests
+
+After the first start:
 
 ```powershell
 cd backend
 venv\Scripts\python -m unittest discover -s tests
 ```
 
+## Limits
+
+- It monitors one computer, the one it runs on. It does not collect from others.
+- It alerts but does not block anything.
+- It is a learning project, not a replacement for antivirus or a commercial EDR.
+
 ## Author
 
-[Deekshant Dahal](https://deekshantdahal.com.np)
+**Deekshant Dahal** · [GitHub](https://github.com/deekshantdahal12) · [Portfolio](https://deekshantdahal.com.np)
