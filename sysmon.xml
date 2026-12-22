@@ -1,0 +1,14 @@
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>SHA256</HashAlgorithms>
+  <EventFiltering>
+    <!-- Record every program start, and every connection that leaves this computer. -->
+    <ProcessCreate onmatch="exclude" />
+    <NetworkConnect onmatch="exclude">
+      <DestinationIp condition="begin with">127.</DestinationIp>
+      <DestinationIp condition="is">0:0:0:0:0:0:0:1</DestinationIp>
+    </NetworkConnect>
+    <!-- The platform does not use these. -->
+    <ProcessTerminate onmatch="include" />
+    <FileCreateTime onmatch="include" />
+  </EventFiltering>
+</Sysmon>

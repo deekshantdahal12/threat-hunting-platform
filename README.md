@@ -53,6 +53,15 @@ The platform monitors the computer it runs on. It does not collect from other co
 | Security log | Sign-ins, failed sign-ins, cleared logs | Administrator |
 | Sysmon | Every program and connection, replaces live activity | [Sysmon](https://learn.microsoft.com/sysinternals/downloads/sysmon) with network logging, and administrator |
 
+Recent Windows 11 versions include Sysmon. In PowerShell as administrator:
+
+```powershell
+Enable-WindowsOptionalFeature -Online -FeatureName Sysmon
+sysmon -i sysmon.xml
+```
+
+`sysmon.xml` is in this folder. Remove the separately downloaded Sysmon first if you have it.
+
 The first start also loads the last 24 hours from the logs. The bar at the top shows any source it cannot read.
 
 Addresses are compared with the public Spamhaus DROP and Tor exit node lists, downloaded once a day. Your own addresses are not sent anywhere.
