@@ -4,7 +4,7 @@ A threat hunting and detection dashboard for Windows. It collects security event
 
 It works on real events only. There is no sample data.
 
-![Dashboard with the alerts to review and the state of each data source](docs/dashboard.png)
+![Dashboard with alerts by severity and the state of each data source](docs/dashboard.png)
 
 ## Features
 
